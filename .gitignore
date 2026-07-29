@@ -1,0 +1,7 @@
+.playwright-cli/
+dist/SketchUp-AI-Tutor-0.1.0.rbz
+output/playwright/settings-panel*.png
+output/playwright/tutor-panel*.png
+*.log
+*.tmp
+

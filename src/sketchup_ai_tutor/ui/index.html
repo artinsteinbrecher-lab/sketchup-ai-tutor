@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SketchUp AI 教练</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">SKETCHUP 2024 · 只读教学助手</div>
+        <h1>AI 建模教练</h1>
+      </div>
+      <span id="connectionBadge" class="badge muted">未配置</span>
+    </header>
+
+    <nav class="tabs" aria-label="功能标签">
+      <button class="tab active" data-tab="tutor">导师</button>
+      <button class="tab" data-tab="health">模型体检</button>
+      <button class="tab" data-tab="learning">学习路径</button>
+      <button class="tab" data-tab="settings">接口设置</button>
+    </nav>
+
+    <main>
+      <section id="tab-tutor" class="panel active">
+        <div class="tutor-actions">
+          <div class="toolbar-row">
+            <button id="refreshContext" class="button secondary">读取当前模型</button>
+            <button id="chooseReference" class="button secondary">添加参考文件</button>
+            <button id="resetHistory" class="button ghost">新对话</button>
+          </div>
+
+          <div id="knowledgeStrip" class="knowledge-strip">
+            <span class="knowledge-dot"></span>
+            <span id="knowledgeText">正在检测本机官方帮助资料…</span>
+          </div>
+
+          <div id="referenceChip" class="reference-chip hidden">
+            <span id="referenceName"></span>
+            <button id="clearReference" title="移除参考文件">×</button>
+          </div>
+        </div>
+
+        <div id="conversation" class="conversation" aria-live="polite">
+          <article class="message assistant">
+            <div class="message-author">AI 教练</div>
+            <div class="message-body">
+              我会结合当前模型结构、最近操作和可选界面截图给出指导。先在“接口设置”填写中转站 URL、Key 和模型名。
+            </div>
+          </article>
+        </div>
+
+        <div class="ask-card">
+          <textarea id="question" rows="4" placeholder="例如：检查我为什么推拉不了；下一步应该怎样给园路建模？"></textarea>
+          <div class="ask-options">
+            <label>
+              <span>指导方式</span>
+              <select id="guidanceMode">
+                <option value="hint">启发提示</option>
+                <option value="guided" selected>分步指导</option>
+                <option value="complete">完整讲解</option>
+              </select>
+            </label>
+            <label class="check">
+              <input id="includeScreenshot" type="checkbox" checked>
+              <span>识别当前界面</span>
+            </label>
+          </div>
+          <button id="sendQuestion" class="button primary">发送给 AI 教练</button>
+          <div class="privacy-note">仅在你点击发送时读取模型和截图；插件不会修改或保存模型。</div>
+        </div>
+      </section>
+
+      <section id="tab-health" class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>当前模型体检</h2>
+            <p>结构化读取比仅看截图更可靠。</p>
+          </div>
+          <button id="healthRefresh" class="button secondary">重新检查</button>
+        </div>
+        <div id="modelSummary" class="metric-grid"></div>
+        <div id="healthIssues" class="issue-list">
+          <div class="empty-state">点击“重新检查”读取当前模型。</div>
+        </div>
+        <details class="raw-context">
+          <summary>查看发送给 AI 的结构化上下文</summary>
+          <pre id="contextJson">{}</pre>
+        </details>
+      </section>
+
+      <section id="tab-learning" class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>渐进式学习路径</h2>
+            <p id="progressText">尚未读取学习进度。</p>
+          </div>
+        </div>
+        <div id="learningDiagnosis" class="learning-diagnosis">
+          完成一次“读取当前模型”后，这里会显示动态学习诊断。
+        </div>
+        <label class="field">
+          <span>当前阶段</span>
+          <select id="learningStage">
+            <option value="beginner">入门：认识界面</option>
+            <option value="foundation">基础：正确建模</option>
+            <option value="intermediate">进阶：项目工作流</option>
+            <option value="advanced">高级：专业交付</option>
+          </select>
+        </label>
+        <div id="curriculumCards" class="lesson-list"></div>
+      </section>
+
+      <section id="tab-settings" class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>自建中转站</h2>
+            <p>兼容 OpenAI Chat Completions 的 URL＋Key 模式。</p>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>中转站 URL</span>
+          <input id="baseUrl" type="url" placeholder="https://你的域名/v1">
+          <small>可填写基础地址或完整的 /chat/completions 地址。</small>
+        </label>
+        <label class="field">
+          <span>API Key</span>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="仅保留在当前 SketchUp 会话">
+          <small id="keyHint">Key 不会写入 SKP，也不会明文保存到磁盘。</small>
+        </label>
+        <label class="field">
+          <span>模型名称</span>
+          <input id="modelName" type="text" placeholder="例如支持视觉输入的模型 ID">
+        </label>
+        <label class="field">
+          <span>项目方向</span>
+          <select id="projectType">
+            <option value="general">通用建模</option>
+            <option value="landscape">园林景观</option>
+            <option value="architecture">建筑</option>
+            <option value="interior">室内</option>
+            <option value="furniture">家具</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>截图范围</span>
+          <select id="screenshotScope">
+            <option value="window">完整 SketchUp 窗口</option>
+            <option value="viewport">仅建模视口</option>
+          </select>
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>超时（秒）</span>
+            <input id="timeoutSeconds" type="number" min="10" max="300" value="90">
+          </label>
+          <label class="field">
+            <span>温度</span>
+            <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.2">
+          </label>
+        </div>
+        <label class="field">
+          <span>额外请求头（JSON）</span>
+          <textarea id="extraHeaders" rows="3">{}</textarea>
+        </label>
+
+        <div class="toolbar-row">
+          <button id="saveSettings" class="button primary">保存设置</button>
+          <button id="testConnection" class="button secondary">测试连接</button>
+          <button id="clearKey" class="button ghost danger">清除 Key</button>
+        </div>
+        <div class="security-card">
+          <strong>视觉模型要求</strong>
+          <p>要识别界面，中转站后的模型必须支持 OpenAI 格式的图片输入。纯文本模型仍可读取结构化模型状态和教学资料。</p>
+          <p>扩展会离线检索本机 SketchUp 2024 中文工具帮助，并明确区分“官方帮助”和“本地实践建议”。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <span id="statusText">正在初始化…</span>
+      <span id="versionText"></span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
